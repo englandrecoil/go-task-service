@@ -49,3 +49,47 @@ func TestCreateTask(t *testing.T) {
 		})
 	}
 }
+
+func TestCreateTaskConcurrently(t *testing.T) {
+	store := Store{
+		tasks:  make(map[int]models.Task),
+		mu:     sync.RWMutex{},
+		nextID: 0,
+	}
+
+	errCh := make(chan error, 2)
+	wg := sync.WaitGroup{}
+	wg.Add(2)
+
+	go func() {
+		_, err := store.Create(handlers.CreateTaskRequestParams{
+			Title:       "Task1",
+			Description: "Description1",
+			IsDone:      false,
+		})
+		errCh <- err
+		wg.Done()
+	}()
+
+	go func() {
+		_, err := store.Create(handlers.CreateTaskRequestParams{
+			Title:       "Task2",
+			Description: "Description2",
+			IsDone:      false,
+		})
+		errCh <- err
+		wg.Done()
+	}()
+
+	wg.Wait()
+	close(errCh)
+
+	for err := range errCh {
+		if err != nil {
+			t.Fatalf("create_task_concurrently: expected no error, got: %v", err)
+		}
+	}
+	if len(store.tasks) != 2 {
+		t.Fatalf("create_task_concurrently: expected len(store.tasks) equals to: 2, got: %v", len(store.tasks))
+	}
+}
