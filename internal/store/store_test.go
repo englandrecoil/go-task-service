@@ -93,3 +93,39 @@ func TestCreateTaskConcurrently(t *testing.T) {
 		t.Fatalf("create_task_concurrently: expected len(store.tasks) equals to: 2, got: %v", len(store.tasks))
 	}
 }
+
+func TestDeleteTask(t *testing.T) {
+	store := Store{
+		tasks:  make(map[int]models.Task),
+		mu:     sync.RWMutex{},
+		nextID: 0,
+	}
+
+	tests := map[string]struct {
+		id      int
+		wantErr bool
+	}{
+		"successful_task_delete":   {id: 0, wantErr: false},
+		"unsuccessful_task_delete": {id: 99, wantErr: true},
+	}
+
+	if _, err := store.Create(handlers.CreateTaskRequestParams{
+		Title:       "Task1",
+		Description: "Description1",
+		IsDone:      false,
+	}); err != nil {
+		t.Fatalf("delete_task: expected no error, got: %v", err)
+	}
+
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			err := store.Delete(tc.id)
+			if tc.wantErr == false && err != nil {
+				t.Fatalf("%s: expected no error, got: %v", name, err)
+			}
+			if tc.wantErr == true && err == nil {
+				t.Fatalf("%s: expected error, got none", name)
+			}
+		})
+	}
+}
