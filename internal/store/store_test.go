@@ -19,7 +19,7 @@ func TestCreateTask(t *testing.T) {
 		task       handlers.CreateTaskRequestParams
 		expectedID int
 	}{
-		"task_not_exist": {
+		"correct_created_task": {
 			task: handlers.CreateTaskRequestParams{
 				Title:       "Task1",
 				Description: "Description2",
@@ -45,6 +45,9 @@ func TestCreateTask(t *testing.T) {
 			}
 			if task.ID != tc.expectedID {
 				t.Fatalf("%s: expected id for created task equals to: %d, got: %d", name, tc.expectedID, task.ID)
+			}
+			if task.Title != tc.task.Title || task.Description != tc.task.Description || task.IsDone != tc.task.IsDone {
+				t.Fatalf("%s: expected to be created task: %v, got: %v", name, tc.task, task)
 			}
 		})
 	}
