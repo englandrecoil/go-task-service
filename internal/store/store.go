@@ -1,6 +1,7 @@
 package store
 
 import (
+	"errors"
 	"sync"
 
 	"github.com/englandrecoil/go-ecom-tech/internal/handlers"
@@ -15,16 +16,30 @@ type Store struct {
 
 func (s *Store) Create(task handlers.CreateTaskRequestParams) (models.Task, error) {
 	newTask := models.Task{}
-
 	s.mu.Lock()
-	defer s.mu.Unlock()
 
 	newTask.ID = s.nextID
 	newTask.Title = task.Title
 	newTask.Description = task.Description
 	newTask.IsDone = task.IsDone
+
 	s.tasks[newTask.ID] = newTask
 	s.nextID++
 
+	s.mu.Unlock()
+
 	return newTask, nil
+}
+
+func (s *Store) Delete(id int) error {
+	s.mu.Lock()
+
+	if _, ok := s.tasks[id]; !ok {
+		return errors.New("item doesn't exist")
+	}
+	delete(s.tasks, id)
+
+	s.mu.Unlock()
+
+	return nil
 }
