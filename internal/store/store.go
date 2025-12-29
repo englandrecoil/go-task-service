@@ -57,6 +57,8 @@ func (s *Store) Update(id int, task models.CreateOrUpdateTaskReqParams) (models.
 	updatedTask := models.Task{}
 
 	s.mu.Lock()
+	defer s.mu.Unlock()
+
 	if _, ok := s.tasks[id]; !ok {
 		return updatedTask, errors.New("task doesn't exist")
 	}
@@ -68,6 +70,5 @@ func (s *Store) Update(id int, task models.CreateOrUpdateTaskReqParams) (models.
 
 	s.tasks[id] = updatedTask
 
-	s.mu.Unlock()
 	return updatedTask, nil
 }

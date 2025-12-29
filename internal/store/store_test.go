@@ -132,7 +132,7 @@ func TestDeleteTask(t *testing.T) {
 	}
 }
 
-func TestGetTaskByID(t *testing.T) {
+func TestGetTask(t *testing.T) {
 	store := Store{
 		tasks:  make(map[int]models.Task),
 		mu:     sync.RWMutex{},
@@ -175,5 +175,10 @@ func TestGetTaskByID(t *testing.T) {
 			}
 		})
 	}
+
+}
+
+// TODO: add tests for Update()
+func TestUpdateTask(t *testing.T) {
 
 }
