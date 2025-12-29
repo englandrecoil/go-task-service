@@ -42,14 +42,14 @@ func (s *Store) Delete(id int) error {
 	return nil
 }
 
-func (s *Store) Get(id int) (models.Task, error) {
+func (s *Store) Get(id int) (data models.Task, exists bool) {
 	s.mu.RLock()
 
 	task, ok := s.tasks[id]
 	if !ok {
-		return models.Task{}, errors.New("task doesn't exists")
+		return task, ok
 	}
 
 	s.mu.RUnlock()
-	return task, nil
+	return task, ok
 }
