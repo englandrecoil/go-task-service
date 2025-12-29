@@ -20,6 +20,7 @@ func main() {
 	mux.HandleFunc("DELETE /todos/{id}", apiCfg.HandlerDeleteTask)
 	mux.HandleFunc("GET /todos", apiCfg.HandlerGetAllTasks)
 	mux.HandleFunc("GET /todos/{id}", apiCfg.HandlerGetTaskByID)
+	mux.HandleFunc("PATCH /todos/{id}", apiCfg.HandlerPatchTask)
 
 	server := &http.Server{
 		Addr:    ":" + port,

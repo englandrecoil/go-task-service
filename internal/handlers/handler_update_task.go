@@ -42,3 +42,31 @@ func (cfg *ApiConfig) HandlerUpdateTask(w http.ResponseWriter, r *http.Request) 
 
 	response.RespondWithJSON(w, http.StatusOK, updatedTask)
 }
+
+func (cfg *ApiConfig) HandlerPatchTask(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.Atoi(r.PathValue("id"))
+	if err != nil {
+		response.RespondWithError(w, http.StatusBadRequest, "invalid resource identifier (id) type", err)
+		return
+	}
+
+	reqPatchTask := models.PatchTaskReqParams{}
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&reqPatchTask); err != nil {
+		if errors.Is(err, io.EOF) {
+			response.RespondWithError(w, http.StatusBadRequest, "empty request body", nil)
+			return
+		}
+		response.RespondWithError(w, http.StatusBadRequest, "invalid request body", err)
+		return
+	}
+
+	patchedTask, err := cfg.Store.Patch(id, reqPatchTask)
+	if err != nil {
+		response.RespondWithError(w, http.StatusNotFound, "task with provided id not found", err)
+		return
+	}
+
+	response.RespondWithJSON(w, http.StatusOK, patchedTask)
+}

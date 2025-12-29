@@ -16,7 +16,7 @@ type CreateOrUpdateTaskReqParams struct {
 type PatchTaskReqParams struct {
 	Title       *string `json:"title"`
 	Description *string `json:"description"`
-	IsDone      *bool   `json:"IsDone"`
+	IsDone      *bool   `json:"is_done"`
 }
 
 type GetAllTasksResp struct {
