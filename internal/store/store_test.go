@@ -1,6 +1,7 @@
 package store
 
 import (
+	"fmt"
 	"sync"
 	"testing"
 
@@ -46,7 +47,7 @@ func TestCreateTask(t *testing.T) {
 				t.Fatalf("expected no error, got: %v", err)
 			}
 			if task.ID != tc.expectedID {
-				t.Fatalf("expected id for created task equals to: %d, got: %d", tc.expectedID, task.ID)
+				t.Fatalf("expected id for created task == %d, got: %d", tc.expectedID, task.ID)
 			}
 			if task.Title != tc.task.Title || task.Description != tc.task.Description || task.IsDone != tc.task.IsDone {
 				t.Fatalf("expected to be created task: %v, got: %v", tc.task, task)
@@ -91,7 +92,7 @@ func TestCreateTaskConcurrently(t *testing.T) {
 		}
 	}
 	if len(store.tasks) != 2 {
-		t.Fatalf("create_task_concurrently: expected len(store.tasks) equals to: 2, got: %v", len(store.tasks))
+		t.Fatalf("create_task_concurrently: expected len(store.tasks) == 2, got: %v", len(store.tasks))
 	}
 }
 
@@ -106,11 +107,12 @@ func TestDeleteTask(t *testing.T) {
 		"unsuccessful_task_delete": {id: 99, wantErr: true},
 	}
 
-	if _, err := store.Create(models.CreateOrUpdateTaskReqParams{
+	_, err := store.Create(models.CreateOrUpdateTaskReqParams{
 		Title:       "Task1",
 		Description: "Description1",
 		IsDone:      false,
-	}); err != nil {
+	})
+	if err != nil {
 		t.Fatalf("delete_task: expected no error, got: %v", err)
 	}
 
@@ -147,11 +149,12 @@ func TestGetTask(t *testing.T) {
 		"task_doesnt_exist": {id: 99, expectedTask: models.Task{}, exists: false},
 	}
 
-	if _, err := store.Create(models.CreateOrUpdateTaskReqParams{
+	_, err := store.Create(models.CreateOrUpdateTaskReqParams{
 		Title:       "Task1",
 		Description: "Description1",
 		IsDone:      false,
-	}); err != nil {
+	})
+	if err != nil {
 		t.Fatalf("get_task: expected no error, got: %v", err)
 	}
 
@@ -169,14 +172,36 @@ func TestGetTask(t *testing.T) {
 
 }
 
+func TestGetAllTasks(t *testing.T) {
+	store := newTestStore()
+	for i := range 10 {
+		_, err := store.Create(models.CreateOrUpdateTaskReqParams{
+			Title:       fmt.Sprintf("Task %d", i),
+			Description: fmt.Sprintf("Description %d", i),
+			IsDone:      i%2 == 0,
+		})
+		if err != nil {
+			t.Fatalf("get_all_tasks: expected no error, got: %v", err)
+		}
+	}
+
+	t.Run("get_all_existing_tasks", func(t *testing.T) {
+		tasks := store.GetAll()
+		if len(tasks) != 10 {
+			t.Fatalf("expected len(tasks) == 10, got: %d", len(tasks))
+		}
+	})
+}
+
 func TestUpdateTask(t *testing.T) {
 	store := newTestStore()
 
-	if _, err := store.Create(models.CreateOrUpdateTaskReqParams{
+	_, err := store.Create(models.CreateOrUpdateTaskReqParams{
 		Title:       "Task1",
 		Description: "Description1",
 		IsDone:      false,
-	}); err != nil {
+	})
+	if err != nil {
 		t.Fatalf("update_tasks: expected no error, got: %v", err)
 	}
 
