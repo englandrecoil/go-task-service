@@ -4,7 +4,6 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/englandrecoil/go-ecom-tech/internal/handlers"
 	"github.com/englandrecoil/go-ecom-tech/internal/models"
 )
 
@@ -16,11 +15,11 @@ func TestCreateTask(t *testing.T) {
 	}
 
 	tests := map[string]struct {
-		task       handlers.CreateTaskRequestParams
+		task       models.CreateOrUpdateTaskReqParams
 		expectedID int
 	}{
 		"correct_created_task": {
-			task: handlers.CreateTaskRequestParams{
+			task: models.CreateOrUpdateTaskReqParams{
 				Title:       "Task1",
 				Description: "Description2",
 				IsDone:      false,
@@ -28,7 +27,7 @@ func TestCreateTask(t *testing.T) {
 			expectedID: 0,
 		},
 		"correct_next_id_increment": {
-			task: handlers.CreateTaskRequestParams{
+			task: models.CreateOrUpdateTaskReqParams{
 				Title:       "Task2",
 				Description: "Description3",
 				IsDone:      false,
@@ -65,7 +64,7 @@ func TestCreateTaskConcurrently(t *testing.T) {
 	wg.Add(2)
 
 	go func() {
-		_, err := store.Create(handlers.CreateTaskRequestParams{
+		_, err := store.Create(models.CreateOrUpdateTaskReqParams{
 			Title:       "Task1",
 			Description: "Description1",
 			IsDone:      false,
@@ -75,7 +74,7 @@ func TestCreateTaskConcurrently(t *testing.T) {
 	}()
 
 	go func() {
-		_, err := store.Create(handlers.CreateTaskRequestParams{
+		_, err := store.Create(models.CreateOrUpdateTaskReqParams{
 			Title:       "Task2",
 			Description: "Description2",
 			IsDone:      false,
@@ -112,7 +111,7 @@ func TestDeleteTask(t *testing.T) {
 		"unsuccessful_task_delete": {id: 99, wantErr: true},
 	}
 
-	if _, err := store.Create(handlers.CreateTaskRequestParams{
+	if _, err := store.Create(models.CreateOrUpdateTaskReqParams{
 		Title:       "Task1",
 		Description: "Description1",
 		IsDone:      false,
@@ -157,7 +156,7 @@ func TestGetTaskByID(t *testing.T) {
 		"task_doesnt_exist": {id: 99, expectedTask: models.Task{}, exists: false},
 	}
 
-	if _, err := store.Create(handlers.CreateTaskRequestParams{
+	if _, err := store.Create(models.CreateOrUpdateTaskReqParams{
 		Title:       "Task1",
 		Description: "Description1",
 		IsDone:      false,

@@ -4,7 +4,6 @@ import (
 	"errors"
 	"sync"
 
-	"github.com/englandrecoil/go-ecom-tech/internal/handlers"
 	"github.com/englandrecoil/go-ecom-tech/internal/models"
 )
 
@@ -14,7 +13,7 @@ type Store struct {
 	nextID int
 }
 
-func (s *Store) Create(task handlers.CreateTaskRequestParams) (models.Task, error) {
+func (s *Store) Create(task models.CreateOrUpdateTaskReqParams) (models.Task, error) {
 	newTask := models.Task{}
 	s.mu.Lock()
 
@@ -34,7 +33,7 @@ func (s *Store) Delete(id int) error {
 	s.mu.Lock()
 
 	if _, ok := s.tasks[id]; !ok {
-		return errors.New("item doesn't exist")
+		return errors.New("task doesn't exist")
 	}
 	delete(s.tasks, id)
 
