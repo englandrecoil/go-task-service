@@ -41,7 +41,7 @@ func (s *Store) Delete(id int) error {
 	return nil
 }
 
-func (s *Store) Get(id int) (data models.Task, exists bool) {
+func (s *Store) GetByID(id int) (data models.Task, exists bool) {
 	s.mu.RLock()
 
 	task, ok := s.tasks[id]
@@ -51,6 +51,18 @@ func (s *Store) Get(id int) (data models.Task, exists bool) {
 
 	s.mu.RUnlock()
 	return task, ok
+}
+
+func (s *Store) GetAll() []models.Task {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	tasks := make([]models.Task, 0, len(s.tasks))
+	for _, task := range s.tasks {
+		tasks = append(tasks, task)
+	}
+
+	return tasks
 }
 
 func (s *Store) Update(id int, task models.CreateOrUpdateTaskReqParams) (models.Task, error) {

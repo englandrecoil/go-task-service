@@ -157,7 +157,7 @@ func TestGetTask(t *testing.T) {
 
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
-			task, exists := store.Get(tc.id)
+			task, exists := store.GetByID(tc.id)
 			if exists != tc.exists {
 				t.Fatalf("expected task existence to be: %v, got: %v", tc.exists, exists)
 			}
@@ -198,7 +198,7 @@ func TestUpdateTask(t *testing.T) {
 			t.Fatalf("updated task fields mismatch: want=%v got=%v", updatedTask, newTask)
 		}
 
-		storedTask, ok := store.Get(0)
+		storedTask, ok := store.GetByID(0)
 		if !ok {
 			t.Fatalf("expected task to exist after update")
 		}
@@ -213,7 +213,7 @@ func TestUpdateTask(t *testing.T) {
 			t.Fatal("expected err, got none")
 		}
 
-		if _, ok := store.Get(109); ok {
+		if _, ok := store.GetByID(109); ok {
 			t.Fatalf("expected no task at id 109 after failed update")
 		}
 	})

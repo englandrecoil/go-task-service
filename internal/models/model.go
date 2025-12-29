@@ -12,3 +12,7 @@ type CreateOrUpdateTaskReqParams struct {
 	Description string `json:"description"`
 	IsDone      bool   `json:"is_done"`
 }
+
+type GetAllTasksResp struct {
+	Tasks []Task
+}
