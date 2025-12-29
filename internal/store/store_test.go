@@ -132,3 +132,49 @@ func TestDeleteTask(t *testing.T) {
 		})
 	}
 }
+
+func TestGetTaskByID(t *testing.T) {
+	store := Store{
+		tasks:  make(map[int]models.Task),
+		mu:     sync.RWMutex{},
+		nextID: 0,
+	}
+
+	tests := map[string]struct {
+		id           int
+		expectedTask models.Task
+		exists       bool
+	}{
+		"task_exists": {
+			id: 0,
+			expectedTask: models.Task{
+				Title:       "Task1",
+				Description: "Description1",
+				IsDone:      false,
+			},
+			exists: true,
+		},
+		"task_doesnt_exist": {id: 99, expectedTask: models.Task{}, exists: false},
+	}
+
+	if _, err := store.Create(handlers.CreateTaskRequestParams{
+		Title:       "Task1",
+		Description: "Description1",
+		IsDone:      false,
+	}); err != nil {
+		t.Fatalf("get_task: expected no error, got: %v", err)
+	}
+
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			task, exists := store.Get(tc.id)
+			if exists != tc.exists {
+				t.Fatalf("%s: expected task existence to be: %v, got: %v", name, tc.exists, exists)
+			}
+			if task != tc.expectedTask {
+				t.Fatalf("%s: expected task to be equal to: %v, got: %v", name, tc.expectedTask, task)
+			}
+		})
+	}
+
+}
