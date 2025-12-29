@@ -11,7 +11,6 @@ import (
 func newTestStore() *Store {
 	return &Store{
 		tasks:  make(map[int]models.Task),
-		mu:     sync.RWMutex{},
 		nextID: 0,
 	}
 }

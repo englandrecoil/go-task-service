@@ -13,6 +13,13 @@ type Store struct {
 	nextID int
 }
 
+func NewStore() *Store {
+	return &Store{
+		tasks:  make(map[int]models.Task),
+		nextID: 0,
+	}
+}
+
 func (s *Store) Create(task models.CreateOrUpdateTaskReqParams) (models.Task, error) {
 	newTask := models.Task{}
 	s.mu.Lock()

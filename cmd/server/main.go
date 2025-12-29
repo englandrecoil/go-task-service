@@ -3,12 +3,19 @@ package main
 import (
 	"log"
 	"net/http"
+
+	"github.com/englandrecoil/go-ecom-tech/internal/handlers"
+	"github.com/englandrecoil/go-ecom-tech/internal/store"
 )
 
 func main() {
 	port := "8080"
+	apiCfg := handlers.ApiConfig{
+		Store: store.NewStore(),
+	}
 
 	mux := http.NewServeMux()
+	mux.HandleFunc("POST /todos", apiCfg.HandlerCreateTask)
 
 	server := &http.Server{
 		Addr:    ":" + port,
