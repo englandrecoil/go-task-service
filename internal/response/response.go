@@ -7,6 +7,11 @@ import (
 )
 
 func RespondWithJSON(w http.ResponseWriter, code int, payload any) {
+	if payload == nil {
+		w.WriteHeader(code)
+		return
+	}
+
 	data, err := json.Marshal(payload)
 	if err != nil {
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
@@ -26,10 +31,7 @@ type ErrorResponse struct {
 }
 
 func RespondWithError(w http.ResponseWriter, code int, msg string, err error) {
-	if err != nil {
-		log.Println(err)
-	}
-	if code > 499 {
+	if code > 499 && err != nil {
 		log.Printf("server error: %v", err)
 	}
 

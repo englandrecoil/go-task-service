@@ -14,5 +14,5 @@ type CreateOrUpdateTaskReqParams struct {
 }
 
 type GetAllTasksResp struct {
-	Tasks []Task
+	Tasks []Task `json:"tasks"`
 }

@@ -2,6 +2,7 @@ package store
 
 import (
 	"errors"
+	"fmt"
 	"sync"
 
 	"github.com/englandrecoil/go-ecom-tech/internal/models"
@@ -79,7 +80,7 @@ func (s *Store) Update(id int, task models.CreateOrUpdateTaskReqParams) (models.
 	defer s.mu.Unlock()
 
 	if _, ok := s.tasks[id]; !ok {
-		return updatedTask, errors.New("task doesn't exist")
+		return updatedTask, fmt.Errorf("task %d doesn't exist", id)
 	}
 
 	updatedTask.ID = id
