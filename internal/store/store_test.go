@@ -7,12 +7,15 @@ import (
 	"github.com/englandrecoil/go-ecom-tech/internal/models"
 )
 
-func TestCreateTask(t *testing.T) {
-	store := Store{
+func newTestStore() *Store {
+	return &Store{
 		tasks:  make(map[int]models.Task),
 		mu:     sync.RWMutex{},
 		nextID: 0,
 	}
+}
+func TestCreateTask(t *testing.T) {
+	store := newTestStore()
 
 	tests := map[string]struct {
 		task       models.CreateOrUpdateTaskReqParams
@@ -40,24 +43,20 @@ func TestCreateTask(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			task, err := store.Create(tc.task)
 			if err != nil {
-				t.Fatalf("%s: expected no error, got: %v", name, err)
+				t.Fatalf("expected no error, got: %v", err)
 			}
 			if task.ID != tc.expectedID {
-				t.Fatalf("%s: expected id for created task equals to: %d, got: %d", name, tc.expectedID, task.ID)
+				t.Fatalf("expected id for created task equals to: %d, got: %d", tc.expectedID, task.ID)
 			}
 			if task.Title != tc.task.Title || task.Description != tc.task.Description || task.IsDone != tc.task.IsDone {
-				t.Fatalf("%s: expected to be created task: %v, got: %v", name, tc.task, task)
+				t.Fatalf("expected to be created task: %v, got: %v", tc.task, task)
 			}
 		})
 	}
 }
 
 func TestCreateTaskConcurrently(t *testing.T) {
-	store := Store{
-		tasks:  make(map[int]models.Task),
-		mu:     sync.RWMutex{},
-		nextID: 0,
-	}
+	store := newTestStore()
 
 	errCh := make(chan error, 2)
 	wg := sync.WaitGroup{}
@@ -97,11 +96,7 @@ func TestCreateTaskConcurrently(t *testing.T) {
 }
 
 func TestDeleteTask(t *testing.T) {
-	store := Store{
-		tasks:  make(map[int]models.Task),
-		mu:     sync.RWMutex{},
-		nextID: 0,
-	}
+	store := newTestStore()
 
 	tests := map[string]struct {
 		id      int
@@ -123,21 +118,17 @@ func TestDeleteTask(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			err := store.Delete(tc.id)
 			if tc.wantErr == false && err != nil {
-				t.Fatalf("%s: expected no error, got: %v", name, err)
+				t.Fatalf("expected no error, got: %v", err)
 			}
 			if tc.wantErr == true && err == nil {
-				t.Fatalf("%s: expected error, got none", name)
+				t.Fatalf("expected error, got none")
 			}
 		})
 	}
 }
 
 func TestGetTask(t *testing.T) {
-	store := Store{
-		tasks:  make(map[int]models.Task),
-		mu:     sync.RWMutex{},
-		nextID: 0,
-	}
+	store := newTestStore()
 
 	tests := map[string]struct {
 		id           int
@@ -168,17 +159,62 @@ func TestGetTask(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			task, exists := store.Get(tc.id)
 			if exists != tc.exists {
-				t.Fatalf("%s: expected task existence to be: %v, got: %v", name, tc.exists, exists)
+				t.Fatalf("expected task existence to be: %v, got: %v", tc.exists, exists)
 			}
 			if task != tc.expectedTask {
-				t.Fatalf("%s: expected task to be equal to: %v, got: %v", name, tc.expectedTask, task)
+				t.Fatalf("expected task to be equal to: %v, got: %v", tc.expectedTask, task)
 			}
 		})
 	}
 
 }
 
-// TODO: add tests for Update()
 func TestUpdateTask(t *testing.T) {
+	store := newTestStore()
 
+	if _, err := store.Create(models.CreateOrUpdateTaskReqParams{
+		Title:       "Task1",
+		Description: "Description1",
+		IsDone:      false,
+	}); err != nil {
+		t.Fatalf("update_tasks: expected no error, got: %v", err)
+	}
+
+	updatedTask := models.CreateOrUpdateTaskReqParams{
+		Title:       "Updated Title",
+		Description: "Updated Description",
+		IsDone:      true,
+	}
+
+	t.Run("update_existing_task", func(t *testing.T) {
+		newTask, err := store.Update(0, updatedTask)
+		if err != nil {
+			t.Fatalf("expected no error, got: %v", err)
+		}
+		if newTask.ID != 0 {
+			t.Fatalf("expected id to remain 0, got: %d", newTask.ID)
+		}
+		if newTask.Title != updatedTask.Title || newTask.Description != updatedTask.Description || newTask.IsDone != updatedTask.IsDone {
+			t.Fatalf("updated task fields mismatch: want=%v got=%v", updatedTask, newTask)
+		}
+
+		storedTask, ok := store.Get(0)
+		if !ok {
+			t.Fatalf("expected task to exist after update")
+		}
+		if storedTask != newTask {
+			t.Fatalf("stored task does not match updated task: want=%v got=%v", newTask, storedTask)
+		}
+	})
+
+	t.Run("update_non_existing_task", func(t *testing.T) {
+		_, err := store.Update(109, updatedTask)
+		if err == nil {
+			t.Fatal("expected err, got none")
+		}
+
+		if _, ok := store.Get(109); ok {
+			t.Fatalf("expected no task at id 109 after failed update")
+		}
+	})
 }
