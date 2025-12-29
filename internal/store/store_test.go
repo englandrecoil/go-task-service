@@ -201,7 +201,7 @@ func TestUpdateTask(t *testing.T) {
 		IsDone:      false,
 	})
 	if err != nil {
-		t.Fatalf("update_tasks: expected no error, got: %v", err)
+		t.Fatalf("update_task: expected no error, got: %v", err)
 	}
 
 	updatedTask := models.CreateOrUpdateTaskReqParams{
@@ -241,4 +241,56 @@ func TestUpdateTask(t *testing.T) {
 			t.Fatalf("expected no task at id 109 after failed update")
 		}
 	})
+}
+
+func TestPatchTask(t *testing.T) {
+	store := NewStore()
+
+	oldTask, err := store.Create(models.CreateOrUpdateTaskReqParams{
+		Title:       "Task1",
+		Description: "Description1",
+		IsDone:      false,
+	})
+	if err != nil {
+		t.Fatalf("patch_task: expected no error, got: %v", err)
+	}
+
+	t.Run("patch_existing_task", func(t *testing.T) {
+		isDone := true
+		updatedTask, err := store.Patch(0, models.PatchTaskReqParams{Title: nil, Description: nil, IsDone: &isDone})
+		if err != nil {
+			t.Fatalf("expected no error, got: %v", err)
+		}
+
+		if oldTask.Title != updatedTask.Title || oldTask.Description != updatedTask.Description {
+			t.Fatalf("patched task Title and Description fields mismatch: want=%v got=%v", oldTask, updatedTask)
+		}
+		if oldTask.IsDone == updatedTask.IsDone {
+			t.Fatalf("patched task IsDone field mismatch: want isDone == %v got: %v", isDone, updatedTask.IsDone)
+		}
+		if updatedTask.ID != 0 {
+			t.Fatalf("expected id to remain 0, got: %d", oldTask.ID)
+		}
+
+		storedTask, ok := store.GetByID(0)
+		if !ok {
+			t.Fatalf("expected task to exist after update")
+		}
+		if storedTask != updatedTask {
+			t.Fatalf("stored task does not match updated task: want=%v got=%v", oldTask, storedTask)
+		}
+	})
+
+	t.Run("patch_non_existing_task", func(t *testing.T) {
+		_, err := store.Patch(109, models.PatchTaskReqParams{})
+		if err == nil {
+			t.Fatal("expected err, got none")
+		}
+
+		if _, ok := store.GetByID(109); ok {
+			t.Fatalf("expected no task at id 109 after failed patch")
+		}
+
+	})
+
 }

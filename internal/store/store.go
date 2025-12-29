@@ -74,11 +74,10 @@ func (s *Store) GetAll() []models.Task {
 }
 
 func (s *Store) Update(id int, task models.CreateOrUpdateTaskReqParams) (models.Task, error) {
-	updatedTask := models.Task{}
-
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	updatedTask := models.Task{}
 	if _, ok := s.tasks[id]; !ok {
 		return updatedTask, fmt.Errorf("task %d doesn't exist", id)
 	}
@@ -91,4 +90,28 @@ func (s *Store) Update(id int, task models.CreateOrUpdateTaskReqParams) (models.
 	s.tasks[id] = updatedTask
 
 	return updatedTask, nil
+}
+
+func (s *Store) Patch(id int, task models.PatchTaskReqParams) (models.Task, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	oldTask, ok := s.tasks[id]
+	if !ok {
+		return models.Task{}, fmt.Errorf("task %d doesn't exist", id)
+	}
+
+	if task.Title != nil {
+		oldTask.Title = *task.Title
+	}
+	if task.Description != nil {
+		oldTask.Description = *task.Description
+	}
+	if task.IsDone != nil {
+		oldTask.IsDone = *task.IsDone
+	}
+
+	s.tasks[id] = oldTask
+
+	return oldTask, nil
 }
