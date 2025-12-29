@@ -27,7 +27,6 @@ func (s *Store) Create(task handlers.CreateTaskRequestParams) (models.Task, erro
 	s.nextID++
 
 	s.mu.Unlock()
-
 	return newTask, nil
 }
 
@@ -40,6 +39,17 @@ func (s *Store) Delete(id int) error {
 	delete(s.tasks, id)
 
 	s.mu.Unlock()
-
 	return nil
+}
+
+func (s *Store) Get(id int) (models.Task, error) {
+	s.mu.RLock()
+
+	task, ok := s.tasks[id]
+	if !ok {
+		return models.Task{}, errors.New("task doesn't exists")
+	}
+
+	s.mu.RUnlock()
+	return task, nil
 }
