@@ -52,3 +52,22 @@ func (s *Store) Get(id int) (data models.Task, exists bool) {
 	s.mu.RUnlock()
 	return task, ok
 }
+
+func (s *Store) Update(id int, task models.CreateOrUpdateTaskReqParams) (models.Task, error) {
+	updatedTask := models.Task{}
+
+	s.mu.Lock()
+	if _, ok := s.tasks[id]; !ok {
+		return updatedTask, errors.New("task doesn't exist")
+	}
+
+	updatedTask.ID = id
+	updatedTask.Title = task.Title
+	updatedTask.Description = task.Description
+	updatedTask.IsDone = task.IsDone
+
+	s.tasks[id] = updatedTask
+
+	s.mu.Unlock()
+	return updatedTask, nil
+}
