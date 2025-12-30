@@ -1,14 +1,19 @@
 package main
 
 import (
-	"log"
+	"log/slog"
 	"net/http"
+	"os"
 
 	"github.com/englandrecoil/go-ecom-tech/internal/handlers"
+	"github.com/englandrecoil/go-ecom-tech/internal/middleware"
 	"github.com/englandrecoil/go-ecom-tech/internal/store"
 )
 
 func main() {
+	logger := slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	slog.SetDefault(logger)
+
 	port := "8080"
 	apiCfg := handlers.ApiConfig{
 		Store: store.NewStore(),
@@ -24,9 +29,11 @@ func main() {
 
 	server := &http.Server{
 		Addr:    ":" + port,
-		Handler: mux,
+		Handler: middleware.Logging(mux),
 	}
 
-	log.Printf("Serving on port: %s\n", port)
-	log.Fatal(server.ListenAndServe())
+	slog.Info("Starting server", "port", port)
+	if err := server.ListenAndServe(); err != nil {
+		slog.Error("server crashed", "error", err)
+	}
 }

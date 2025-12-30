@@ -2,7 +2,7 @@ package response
 
 import (
 	"encoding/json"
-	"log"
+	"log/slog"
 	"net/http"
 )
 
@@ -22,7 +22,7 @@ func RespondWithJSON(w http.ResponseWriter, code int, payload any) {
 	w.WriteHeader(code)
 
 	if _, err = w.Write(data); err != nil {
-		log.Printf("error writing data: %v\n", err)
+		slog.Error("error writing response", "error", err)
 	}
 }
 
@@ -32,7 +32,7 @@ type ErrorResponse struct {
 
 func RespondWithError(w http.ResponseWriter, code int, msg string, err error) {
 	if code > 499 && err != nil {
-		log.Printf("server error: %v", err)
+		slog.Error("server-side error", "error", err)
 	}
 
 	RespondWithJSON(w, code, ErrorResponse{Error: msg})
