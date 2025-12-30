@@ -55,7 +55,7 @@ func (cfg *ApiConfig) HandlerPatchTask(w http.ResponseWriter, r *http.Request) {
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&reqPatchTask); err != nil {
 		if errors.Is(err, io.EOF) {
-			response.RespondWithError(w, http.StatusBadRequest, "empty request body", nil)
+			response.RespondWithError(w, http.StatusBadRequest, "invalid request body", nil)
 			return
 		}
 		response.RespondWithError(w, http.StatusBadRequest, "invalid request body", err)
