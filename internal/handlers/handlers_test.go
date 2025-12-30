@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -93,7 +94,8 @@ func TestHandlerUpdateTask(t *testing.T) {
 		Store: store.NewStore(),
 	}
 
-	_, err := apiCfg.Store.Create(models.CreateOrUpdateTaskReqParams{
+	ctx := context.Background()
+	_, err := apiCfg.Store.Create(ctx, models.CreateOrUpdateTaskReqParams{
 		Title:       "Task1",
 		Description: "Description1",
 		IsDone:      false,
@@ -202,7 +204,8 @@ func TestHandlerDeleteTask(t *testing.T) {
 		Store: store.NewStore(),
 	}
 
-	_, err := apiCfg.Store.Create(models.CreateOrUpdateTaskReqParams{
+	ctx := context.Background()
+	_, err := apiCfg.Store.Create(ctx, models.CreateOrUpdateTaskReqParams{
 		Title:       "Task1",
 		Description: "Description1",
 		IsDone:      false,
@@ -264,7 +267,8 @@ func TestHandlerGetAllTasks(t *testing.T) {
 		Store: store.NewStore(),
 	}
 
-	_, err := apiCfg.Store.Create(models.CreateOrUpdateTaskReqParams{
+	ctx := context.Background()
+	_, err := apiCfg.Store.Create(ctx, models.CreateOrUpdateTaskReqParams{
 		Title:       "Task1",
 		Description: "Description1",
 		IsDone:      false,
@@ -299,7 +303,8 @@ func TestHandlerGetTaskByID(t *testing.T) {
 		Store: store.NewStore(),
 	}
 
-	_, err := apiCfg.Store.Create(models.CreateOrUpdateTaskReqParams{
+	ctx := context.Background()
+	_, err := apiCfg.Store.Create(ctx, models.CreateOrUpdateTaskReqParams{
 		Title:       "Task1",
 		Description: "Description1",
 		IsDone:      false,
@@ -374,8 +379,8 @@ func TestHandlerPatchTask(t *testing.T) {
 	}
 
 	patchedTitle := "Patched Title"
-
-	_, err := apiCfg.Store.Create(models.CreateOrUpdateTaskReqParams{
+	ctx := context.Background()
+	_, err := apiCfg.Store.Create(ctx, models.CreateOrUpdateTaskReqParams{
 		Title:       "Old Task",
 		Description: "Old Description",
 		IsDone:      false,

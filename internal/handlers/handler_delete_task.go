@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"strconv"
 
@@ -14,7 +16,15 @@ func (cfg *ApiConfig) HandlerDeleteTask(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	if err := cfg.Store.Delete(id); err != nil {
+	if err := cfg.Store.Delete(r.Context(), id); err != nil {
+		if errors.Is(err, context.Canceled) {
+			response.RespondWithError(w, http.StatusRequestTimeout, "request canceled", err)
+			return
+		}
+		if errors.Is(err, context.DeadlineExceeded) {
+			response.RespondWithError(w, http.StatusGatewayTimeout, "request timeout", err)
+			return
+		}
 		response.RespondWithError(w, http.StatusNotFound, "task with provided id not found", err)
 		return
 	}

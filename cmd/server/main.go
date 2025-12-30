@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/englandrecoil/go-ecom-tech/internal/handlers"
 	"github.com/englandrecoil/go-ecom-tech/internal/middleware"
@@ -28,10 +29,12 @@ func main() {
 	mux.HandleFunc("PATCH /todos/{id}", apiCfg.HandlerPatchTask)
 
 	server := &http.Server{
-		Addr:    ":" + port,
-		Handler: middleware.Logging(mux),
+		Addr:         ":" + port,
+		Handler:      middleware.Logging(middleware.WithTimeout(5 * time.Second)(mux)),
+		ReadTimeout:  5 * time.Second,
+		WriteTimeout: 10 * time.Second,
+		IdleTimeout:  120 * time.Second,
 	}
-
 	slog.Info("Starting server", "port", port)
 	if err := server.ListenAndServe(); err != nil {
 		slog.Error("server crashed", "error", err)

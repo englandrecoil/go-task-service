@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -34,8 +35,16 @@ func (cfg *ApiConfig) HandlerUpdateTask(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	updatedTask, err := cfg.Store.Update(id, reqUpdateTask)
+	updatedTask, err := cfg.Store.Update(r.Context(), id, reqUpdateTask)
 	if err != nil {
+		if errors.Is(err, context.Canceled) {
+			response.RespondWithError(w, http.StatusRequestTimeout, "request canceled", err)
+			return
+		}
+		if errors.Is(err, context.DeadlineExceeded) {
+			response.RespondWithError(w, http.StatusGatewayTimeout, "request timeout", err)
+			return
+		}
 		response.RespondWithError(w, http.StatusNotFound, "task with provided id not found", err)
 		return
 	}
@@ -62,8 +71,16 @@ func (cfg *ApiConfig) HandlerPatchTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	patchedTask, err := cfg.Store.Patch(id, reqPatchTask)
+	patchedTask, err := cfg.Store.Patch(r.Context(), id, reqPatchTask)
 	if err != nil {
+		if errors.Is(err, context.Canceled) {
+			response.RespondWithError(w, http.StatusRequestTimeout, "request canceled", err)
+			return
+		}
+		if errors.Is(err, context.DeadlineExceeded) {
+			response.RespondWithError(w, http.StatusGatewayTimeout, "request timeout", err)
+			return
+		}
 		response.RespondWithError(w, http.StatusNotFound, "task with provided id not found", err)
 		return
 	}

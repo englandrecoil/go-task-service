@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -34,8 +35,16 @@ func (cfg *ApiConfig) HandlerCreateTask(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	task, err := cfg.Store.Create(reqCreateTask)
+	task, err := cfg.Store.Create(r.Context(), reqCreateTask)
 	if err != nil {
+		if errors.Is(err, context.Canceled) {
+			response.RespondWithError(w, http.StatusRequestTimeout, "request canceled", err)
+			return
+		}
+		if errors.Is(err, context.DeadlineExceeded) {
+			response.RespondWithError(w, http.StatusGatewayTimeout, "request timeout", err)
+			return
+		}
 		response.RespondWithError(w, http.StatusInternalServerError, http.StatusText(http.StatusInternalServerError), err)
 	}
 

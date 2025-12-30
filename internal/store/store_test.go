@@ -1,9 +1,13 @@
 package store
 
 import (
+	"context"
+	"errors"
 	"fmt"
+	"log"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/englandrecoil/go-ecom-tech/internal/models"
 )
@@ -41,7 +45,8 @@ func TestCreateTask(t *testing.T) {
 
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
-			task, err := store.Create(tc.task)
+			ctx := context.Background()
+			task, err := store.Create(ctx, tc.task)
 			if err != nil {
 				t.Fatalf("expected no error, got: %v", err)
 			}
@@ -61,9 +66,10 @@ func TestCreateTaskConcurrently(t *testing.T) {
 	errCh := make(chan error, 2)
 	wg := sync.WaitGroup{}
 	wg.Add(2)
+	ctx := context.Background()
 
 	go func() {
-		_, err := store.Create(models.CreateOrUpdateTaskReqParams{
+		_, err := store.Create(ctx, models.CreateOrUpdateTaskReqParams{
 			Title:       "Task1",
 			Description: "Description1",
 			IsDone:      false,
@@ -73,7 +79,7 @@ func TestCreateTaskConcurrently(t *testing.T) {
 	}()
 
 	go func() {
-		_, err := store.Create(models.CreateOrUpdateTaskReqParams{
+		_, err := store.Create(ctx, models.CreateOrUpdateTaskReqParams{
 			Title:       "Task2",
 			Description: "Description2",
 			IsDone:      false,
@@ -97,7 +103,7 @@ func TestCreateTaskConcurrently(t *testing.T) {
 
 func TestDeleteTask(t *testing.T) {
 	store := newTestStore()
-
+	ctx := context.Background()
 	tests := map[string]struct {
 		id      int
 		wantErr bool
@@ -106,7 +112,7 @@ func TestDeleteTask(t *testing.T) {
 		"unsuccessful_task_delete": {id: 99, wantErr: true},
 	}
 
-	_, err := store.Create(models.CreateOrUpdateTaskReqParams{
+	_, err := store.Create(ctx, models.CreateOrUpdateTaskReqParams{
 		Title:       "Task1",
 		Description: "Description1",
 		IsDone:      false,
@@ -117,7 +123,8 @@ func TestDeleteTask(t *testing.T) {
 
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
-			err := store.Delete(tc.id)
+			ctx := context.Background()
+			err := store.Delete(ctx, tc.id)
 			if tc.wantErr == false && err != nil {
 				t.Fatalf("expected no error, got: %v", err)
 			}
@@ -148,7 +155,8 @@ func TestGetTask(t *testing.T) {
 		"task_doesnt_exist": {id: 99, expectedTask: models.Task{}, exists: false},
 	}
 
-	_, err := store.Create(models.CreateOrUpdateTaskReqParams{
+	ctx := context.Background()
+	_, err := store.Create(ctx, models.CreateOrUpdateTaskReqParams{
 		Title:       "Task1",
 		Description: "Description1",
 		IsDone:      false,
@@ -159,7 +167,10 @@ func TestGetTask(t *testing.T) {
 
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
-			task, exists := store.GetByID(tc.id)
+			task, exists, err := store.GetByID(ctx, tc.id)
+			if err != nil {
+				t.Fatal(err)
+			}
 			if exists != tc.exists {
 				t.Fatalf("expected task existence to be: %v, got: %v", tc.exists, exists)
 			}
@@ -173,8 +184,9 @@ func TestGetTask(t *testing.T) {
 
 func TestGetAllTasks(t *testing.T) {
 	store := newTestStore()
+	ctx := context.Background()
 	for i := range 10 {
-		_, err := store.Create(models.CreateOrUpdateTaskReqParams{
+		_, err := store.Create(ctx, models.CreateOrUpdateTaskReqParams{
 			Title:       fmt.Sprintf("Task %d", i),
 			Description: fmt.Sprintf("Description %d", i),
 			IsDone:      i%2 == 0,
@@ -185,7 +197,10 @@ func TestGetAllTasks(t *testing.T) {
 	}
 
 	t.Run("get_all_existing_tasks", func(t *testing.T) {
-		tasks := store.GetAll()
+		tasks, err := store.GetAll(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
 		if len(tasks) != 10 {
 			t.Fatalf("expected len(tasks) == 10, got: %d", len(tasks))
 		}
@@ -194,8 +209,8 @@ func TestGetAllTasks(t *testing.T) {
 
 func TestUpdateTask(t *testing.T) {
 	store := newTestStore()
-
-	_, err := store.Create(models.CreateOrUpdateTaskReqParams{
+	ctx := context.Background()
+	_, err := store.Create(ctx, models.CreateOrUpdateTaskReqParams{
 		Title:       "Task1",
 		Description: "Description1",
 		IsDone:      false,
@@ -211,7 +226,7 @@ func TestUpdateTask(t *testing.T) {
 	}
 
 	t.Run("update_existing_task", func(t *testing.T) {
-		newTask, err := store.Update(0, updatedTask)
+		newTask, err := store.Update(ctx, 0, updatedTask)
 		if err != nil {
 			t.Fatalf("expected no error, got: %v", err)
 		}
@@ -222,7 +237,10 @@ func TestUpdateTask(t *testing.T) {
 			t.Fatalf("updated task fields mismatch: want=%v got=%v", updatedTask, newTask)
 		}
 
-		storedTask, ok := store.GetByID(0)
+		storedTask, ok, err := store.GetByID(ctx, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
 		if !ok {
 			t.Fatalf("expected task to exist after update")
 		}
@@ -232,12 +250,16 @@ func TestUpdateTask(t *testing.T) {
 	})
 
 	t.Run("update_non_existing_task", func(t *testing.T) {
-		_, err := store.Update(109, updatedTask)
+		_, err := store.Update(ctx, 109, updatedTask)
 		if err == nil {
 			t.Fatal("expected err, got none")
 		}
 
-		if _, ok := store.GetByID(109); ok {
+		_, ok, err := store.GetByID(ctx, 109)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if ok {
 			t.Fatalf("expected no task at id 109 after failed update")
 		}
 	})
@@ -245,8 +267,8 @@ func TestUpdateTask(t *testing.T) {
 
 func TestPatchTask(t *testing.T) {
 	store := NewStore()
-
-	oldTask, err := store.Create(models.CreateOrUpdateTaskReqParams{
+	ctx := context.Background()
+	oldTask, err := store.Create(ctx, models.CreateOrUpdateTaskReqParams{
 		Title:       "Task1",
 		Description: "Description1",
 		IsDone:      false,
@@ -257,7 +279,7 @@ func TestPatchTask(t *testing.T) {
 
 	t.Run("patch_existing_task", func(t *testing.T) {
 		isDone := true
-		updatedTask, err := store.Patch(0, models.PatchTaskReqParams{Title: nil, Description: nil, IsDone: &isDone})
+		updatedTask, err := store.Patch(ctx, 0, models.PatchTaskReqParams{Title: nil, Description: nil, IsDone: &isDone})
 		if err != nil {
 			t.Fatalf("expected no error, got: %v", err)
 		}
@@ -272,7 +294,10 @@ func TestPatchTask(t *testing.T) {
 			t.Fatalf("expected id to remain 0, got: %d", oldTask.ID)
 		}
 
-		storedTask, ok := store.GetByID(0)
+		storedTask, ok, err := store.GetByID(ctx, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
 		if !ok {
 			t.Fatalf("expected task to exist after update")
 		}
@@ -282,15 +307,43 @@ func TestPatchTask(t *testing.T) {
 	})
 
 	t.Run("patch_non_existing_task", func(t *testing.T) {
-		_, err := store.Patch(109, models.PatchTaskReqParams{})
+		_, err := store.Patch(ctx, 109, models.PatchTaskReqParams{})
 		if err == nil {
 			t.Fatal("expected err, got none")
 		}
 
-		if _, ok := store.GetByID(109); ok {
+		_, ok, err := store.GetByID(ctx, 109)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if ok {
 			t.Fatalf("expected no task at id 109 after failed patch")
 		}
 
 	})
 
+}
+
+func TestCreateWithTimeout(t *testing.T) {
+	store := newTestStore()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 1*time.Nanosecond)
+	defer cancel()
+
+	time.Sleep(2 * time.Nanosecond)
+
+	_, err := store.Create(ctx, models.CreateOrUpdateTaskReqParams{
+		Title:       "Task Timeout",
+		Description: "Should fail",
+		IsDone:      false,
+	})
+
+	if err == nil {
+		t.Fatal("expected error due to context timeout, got nil")
+	}
+
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("expected context.DeadlineExceeded, got: %v", err)
+	}
+	log.Println(store.tasks)
 }

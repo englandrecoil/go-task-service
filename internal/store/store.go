@@ -1,6 +1,7 @@
 package store
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"sync"
@@ -21,7 +22,13 @@ func NewStore() *Store {
 	}
 }
 
-func (s *Store) Create(task models.CreateOrUpdateTaskReqParams) (models.Task, error) {
+func (s *Store) Create(ctx context.Context, task models.CreateOrUpdateTaskReqParams) (models.Task, error) {
+	select {
+	case <-ctx.Done():
+		return models.Task{}, ctx.Err()
+	default:
+	}
+
 	newTask := models.Task{}
 	s.mu.Lock()
 
@@ -37,7 +44,13 @@ func (s *Store) Create(task models.CreateOrUpdateTaskReqParams) (models.Task, er
 	return newTask, nil
 }
 
-func (s *Store) Delete(id int) error {
+func (s *Store) Delete(ctx context.Context, id int) error {
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	default:
+	}
+
 	s.mu.Lock()
 
 	if _, ok := s.tasks[id]; !ok {
@@ -49,19 +62,31 @@ func (s *Store) Delete(id int) error {
 	return nil
 }
 
-func (s *Store) GetByID(id int) (data models.Task, exists bool) {
+func (s *Store) GetByID(ctx context.Context, id int) (data models.Task, exists bool, err error) {
+	select {
+	case <-ctx.Done():
+		return models.Task{}, false, ctx.Err()
+	default:
+	}
+
 	s.mu.RLock()
 
 	task, ok := s.tasks[id]
 	if !ok {
-		return task, ok
+		return task, ok, nil
 	}
 
 	s.mu.RUnlock()
-	return task, ok
+	return task, ok, nil
 }
 
-func (s *Store) GetAll() []models.Task {
+func (s *Store) GetAll(ctx context.Context) ([]models.Task, error) {
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	default:
+	}
+
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
@@ -70,10 +95,16 @@ func (s *Store) GetAll() []models.Task {
 		tasks = append(tasks, task)
 	}
 
-	return tasks
+	return tasks, nil
 }
 
-func (s *Store) Update(id int, task models.CreateOrUpdateTaskReqParams) (models.Task, error) {
+func (s *Store) Update(ctx context.Context, id int, task models.CreateOrUpdateTaskReqParams) (models.Task, error) {
+	select {
+	case <-ctx.Done():
+		return models.Task{}, ctx.Err()
+	default:
+	}
+
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -92,7 +123,13 @@ func (s *Store) Update(id int, task models.CreateOrUpdateTaskReqParams) (models.
 	return updatedTask, nil
 }
 
-func (s *Store) Patch(id int, task models.PatchTaskReqParams) (models.Task, error) {
+func (s *Store) Patch(ctx context.Context, id int, task models.PatchTaskReqParams) (models.Task, error) {
+	select {
+	case <-ctx.Done():
+		return models.Task{}, ctx.Err()
+	default:
+	}
+
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
