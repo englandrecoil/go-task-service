@@ -22,7 +22,7 @@ func (cfg *ApiConfig) HandlerCreateTask(w http.ResponseWriter, r *http.Request) 
 	if err := decoder.Decode(&reqCreateTask); err != nil {
 		// we don't need to log EOF error so we are passing err=nil to respond function
 		if errors.Is(err, io.EOF) {
-			response.RespondWithError(w, http.StatusBadRequest, "empty request body", nil)
+			response.RespondWithError(w, http.StatusBadRequest, "invalid request body", nil)
 			return
 		}
 		response.RespondWithError(w, http.StatusBadRequest, "invalid request body", err)
